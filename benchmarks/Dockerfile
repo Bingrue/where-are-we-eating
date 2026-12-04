@@ -17,6 +17,8 @@ FROM node:24-bookworm-slim
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl \
   && rm -rf /var/lib/apt/lists/*
+# The Supabase CLI shells out to `docker` to start and health-check the stack.
+COPY --from=docker:27-cli /usr/local/bin/docker /usr/local/bin/docker
 
 WORKDIR /bench
 COPY package.json package-lock.json ./

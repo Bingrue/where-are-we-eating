@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Only the services the benchmarks use: Postgres, Auth, the Data API (via Kong) and Realtime.
-excluded=studio,imgproxy,storage-api,edge-runtime,logflare,vector,inbucket,postgres-meta,supavisor
+excluded=studio,imgproxy,storage-api,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor
 
 cleanup() { npx supabase stop --no-backup >/dev/null 2>&1 || true; }
 trap cleanup EXIT
