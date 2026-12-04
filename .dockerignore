@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+client/dist
+test-results
+playwright-report
+benchmarks/results
+.env
+.env.*
+*.patch
+.supabase
+supabase/.temp
+supabase/.branches
+.git
