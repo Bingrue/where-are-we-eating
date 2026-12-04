@@ -52,14 +52,25 @@ try {
       const snapshot = await owner.repository.read(poll.id, owner.id);
       const readers = identities.slice(1, users + 1);
       const stop = [], timers = [];
-      let pending = null, requests = 0;
+      let pending = null, requests = 0, failedRequests = 0;
       const observations = [], mutations = [];
       try {
         async function observe(reader, index) {
           const sample = pending;
           if (!sample || !sample.waiting.has(index)) return;
           requests++;
-          const data = await reader.repository.read(poll.id, reader.id);
+          let data;
+          try {
+            data = await reader.repository.read(poll.id, reader.id);
+          } catch (error) {
+            // A dropped connection under load is retried and counted, not fatal; any
+            // other error (RLS, schema) still fails the run.
+            if (!/fetch failed/.test(error.message)) throw error;
+            failedRequests++;
+            if (failedRequests <= 3) console.warn(`snapshot read failed (${users} users, ${transport}): ${error.cause?.code ?? error.cause?.message ?? error.message}`);
+            await sleep(50);
+            return observe(reader, index);
+          }
           if (pending !== sample || !sample.waiting.has(index)) return;
           if (data.options.find((option) => option.id === sample.optionId)?.vote_count !== 1) return;
           sample.waiting.delete(index);
@@ -94,7 +105,7 @@ try {
           await sleep(100);
         }
         const row = { users, transport, samples, interval_ms: transport === 'polling' ? intervalMs : 0,
-          observations: observations.length, snapshot_requests: requests,
+          observations: observations.length, snapshot_requests: requests, failed_requests: failedRequests,
           p50_ms: percentile(observations, .5), p95_ms: percentile(observations, .95), max_ms: percentile(observations, 1),
           mutation_p50_ms: percentile(mutations, .5) };
         rows.push(row);
