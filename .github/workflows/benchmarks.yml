@@ -1,0 +1,30 @@
+name: Benchmarks
+# Builds the benchmark container and runs it on a GitHub-hosted runner, then uploads
+# the CSV, plan and SVG files as the "benchmark-results" artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [benchmarks]
+permissions:
+  contents: read
+jobs:
+  benchmarks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the benchmark container
+        run: docker build -f benchmarks/Dockerfile -t wawe-bench .
+      - name: Run the benchmarks
+        run: |
+          mkdir -p benchmarks/results
+          docker run --rm --network host \
+            -e GITHUB_SHA \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/benchmarks/results:/bench/benchmarks/results" \
+            wawe-bench
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-results
+          path: benchmarks/results/
